@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GUARD: Selective Push Recovery for Visual Humanoid Parkour</title>
+  <title>GUARD: Learning Push Recovery for Visual Humanoid Parkour</title>
   <meta name="description" content="Watch Baseline and GUARD run the same parkour routes in MuJoCo, with synchronized first-person depth views. Compare course completion across 185 held-out routes.">
   <meta name="theme-color" content="#f3f4f1">
   <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
@@ -31,8 +31,8 @@
     <div class="wrap hero">
       <div class="intro">
         <div class="eyebrow"><i></i>Unitree G1 <b>/</b> MuJoCo</div>
-        <h1 id="headline"><span class="guard-name" data-zh="GUARD">GUARD</span> <span data-zh="视觉人形跑酷中的">Selective Push Recovery</span> <span data-zh="选择性抗推恢复">for Visual Humanoid Parkour</span></h1>
-        <p><span data-zh="起跳前的一次推扰，就可能让 G1 错过下一个平台。GUARD 短暂调整落脚点和朝向，让机器人继续完成原定动作。">A push before takeoff can make G1 miss the next platform. GUARD adjusts its steps and heading, then lets the planned motion continue.</span></p>
+        <h1 id="headline"><span class="guard-name" data-zh="GUARD">GUARD</span> <span data-zh="基于视觉的人形机器人">Learning Push Recovery</span> <span data-zh="跑酷抗扰恢复">for Visual Humanoid Parkour</span></h1>
+        <p><span data-zh="起跳前的一次推扰，就可能让 G1 错过下一个平台。GUARD 预测恢复步的效果，再调整机器人的落脚点、姿态与朝向。">A push before takeoff can send G1 off course. GUARD predicts the effect of a recovery step and adjusts posture and heading.</span></p>
         <div class="actions">
           <button class="primary" id="feature-play"><svg aria-hidden="true" viewBox="0 0 24 24" class="i"><path fill="currentColor" stroke="none" d="M6 3.9c0-.8.9-1.24 1.6-.82l13 8.1c.6.37.6 1.27 0 1.64l-13 8.1a1.04 1.04 0 0 1-1.6-.82Z"/></svg><span data-zh="播放对比">Watch comparison</span></button>
           <a href="#results"><span data-zh="查看结果">View results</span><svg aria-hidden="true" viewBox="0 0 24 24" class="i down"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
@@ -69,35 +69,45 @@
       <div class="textrow">
         <h2 id="abstract-title"><span data-zh="摘要">Abstract</span></h2>
         <div class="bodycopy">
-          <p><span data-zh="侧跨一步可以避免摔倒，却也可能让机器人错过下一个障碍。我们研究人形机器人如何在反复推扰下完成整条跑酷路线。">A step to the side can save a robot from falling and still put the next hurdle out of reach. We study how a humanoid can finish a parkour course after repeated pushes.</span></p>
-          <p><span data-zh="使用原始视觉策略时，强推扰容易让 G1 偏离落点。我们固定该策略，用近端策略优化（PPO）学习对特征和关节指令的残差修正。如果步伐本来就很稳，多余的修正反而会打乱下一个动作。">With the original visual policy, a strong push can knock G1 off its intended landing spot. We freeze this policy and train a residual controller with proximal policy optimization (PPO). It corrects the policy’s internal features and joint commands. Even a small correction can disrupt the next move if G1 was already on course.</span></p>
-          <p><span data-zh="GUARD 估计推扰如何改变机器人的运动，据此短暂调整落脚点、姿态和朝向。在 2,220 次受扰配对试验中，完赛率从 53.38% 提升至 56.58%。">GUARD estimates how far a push moves G1 off course. It uses this estimate to decide how much to adjust foot placement, posture and heading. In 2,220 paired trials with pushes, course completion rose from 53.38% to 56.58%.</span></p>
+          <p><span data-zh="一步侧跨可以让机器人站稳，却也可能让它够不到下一处障碍。我们研究人形机器人如何在反复推扰下完成整条跑酷路线。">A step to the side can prevent a fall and still put the next hurdle out of reach. We study how a humanoid can finish a parkour course after repeated pushes.</span></p>
+          <p><span data-zh="强推扰容易让原始视觉策略偏离预定路线。我们固定该策略，用近端策略优化（PPO）学习对运动特征和关节指令的残差修正。机器人已经接近预定落点时，多余的修正可能打乱下一步。">Strong pushes can knock G1 off course under the original visual policy. We freeze that policy and use proximal policy optimization (PPO) to learn corrections to its motion features and joint commands. When G1 is already on course, an extra correction can disrupt its next step.</span></p>
+          <p><span data-zh="GUARD 从配对仿真中学习短时动作响应。它先预测不同动作会怎样改变未来 0.64 秒内的运动，再根据身体偏移和倾斜程度调整落脚点、姿态和朝向。">GUARD learns from paired simulations. It predicts how a brief change in action will affect the next 0.64 seconds of motion. As G1 drifts or tilts, GUARD adjusts foot placement, posture and heading.</span></p>
+          <p><span data-zh="在 185 条测试路线的 2,220 组受扰试验中，Baseline 完赛 1,185 次，残差 PPO 完赛 1,190 次，GUARD 完赛 1,256 次。与 Baseline 相比，GUARD 将完赛率从 53.38% 提高到 56.58%。净增的 71 次完赛中，有 70 次来自强推扰。">We ran 2,220 paired trials with pushes on 185 test routes. Baseline finished 1,185 runs, residual PPO alone finished 1,190 and GUARD finished 1,256. Completion rose from 53.38% with Baseline to 56.58% with GUARD. Strong pushes accounted for 70 of the 71 extra finishes.</span></p>
         </div>
       </div>
       <div id="contributions" class="ideas">
         <h2><span data-zh="创新点">Contributions</span></h2>
         <div class="ideas-grid">
           <article>
-            <h3><span data-zh="用配对轨迹学习恢复动作">Learning from paired motions</span></h3>
-            <p><span data-zh="从同一状态出发，分别运行有推扰和无推扰的动作，测量 G1 的偏移。再在相同推扰下施加两种方向相反的关节修正，判断向哪边调整能减小偏移。">We simulate a motion with and without a push to measure how far G1 drifts. Two more runs apply opposite joint corrections under the same push. They show which way to move to reduce drift.</span></p>
+            <h3><span data-zh="学习短时动作响应">Learning the effect of a step</span></h3>
+            <p><span data-zh="从同一状态出发，比较有推扰和无推扰的轨迹，测量运动偏差。再施加两个方向相反的动作偏置，学习当前状态下的响应矩阵 J。GUARD 用它求解首步修正。">We compare a pushed run with a clean run to measure drift. Two more runs apply opposite action offsets under the same push. From these pairs, GUARD learns a matrix J that maps an offset to a change in motion at the current state. It uses J to compute the first correction.</span></p>
+            <a class="study-link" href="#ablations"><span data-zh="查看消融实验">Response ablations</span></a>
           </article>
           <article>
-            <h3><span data-zh="每次推扰都重新估计偏移">A fresh estimate for each push</span></h3>
-            <p><span data-zh="GUARD 交错保存两段近期传感器记录。每次检测到推扰，它都用其中较长的一段重新估计偏移，减少上一次推扰留下的误差。">GUARD keeps two short histories of onboard sensor readings. Each time it detects a push, it uses the longer history to restart the drift estimate. This limits how much error carries over from the last push.</span></p>
+            <h3><span data-zh="按状态调整恢复动作">Scaling the recovery</span></h3>
+            <p><span data-zh="每次报警时，GUARD 根据近期传感器记录重新估计偏移。它根据平移和倾斜情况分配两类反馈的权重。在最后一次报警后的 1.4 秒内，额外修正逐渐退出。">At each alert, GUARD estimates drift from recent sensor readings. It weighs corrections to foot placement against adjustments to posture and heading. The extra response fades within 1.4 seconds of the last alert.</span></p>
+            <a class="study-link" href="#branches"><span data-zh="查看动作修正量">Correction size</span></a>
           </article>
           <article>
-            <h3><span data-zh="控制修正的强度与时长">Timing the correction</span></h3>
-            <p><span data-zh="侧向偏移过快时需要调整落脚点，身体突然倾斜或转动时需要稳定姿态。GUARD 根据两类信号分配权重，在最后一次检测到推扰后的 1.4 秒内逐渐撤去额外修正。">Fast sideways drift calls for a change in foot placement. A sudden tilt or turn calls for postural support. GUARD adjusts both responses and phases them out within 1.4 seconds of the last alert.</span></p>
+            <h3><span data-zh="从同一状态检验干预效果">Replaying the same alert</span></h3>
+            <p><span data-zh="首次报警时，我们从同一状态运行多条分支。两条分支继续执行残差 PPO，其余分支尝试不同的恢复动作。我们统计有多少次干预帮助机器人完成了原本会失败的路线，又有多少次打断了原本能完成的动作。">We replay the first alert from the same state. Two runs continue with residual PPO. Other runs try different recovery actions. We count how often a correction saves a failed run or disrupts a successful one.</span></p>
+            <a class="study-link" href="#branches"><span data-zh="查看反事实分支">Counterfactual branches</span></a>
           </article>
         </div>
       </div>
     </div>
   </section>
   <section id="results" class="wrap results" aria-labelledby="results-title">
-    <div class="textrow">
+    <div class="study-heading">
       <h2 id="results-title"><span data-zh="实验结果">Results</span></h2>
-      <p class="bodycopy"><span data-zh="1.0 m/s 的水平推扰下提升最大。555 次试验中，Baseline 完赛 129 次，GUARD 完赛 177 次。合并四种推扰条件后，2,220 次试验的完赛数从 1,185 次增至 1,256 次。无推扰的 555 次试验中，Baseline 完赛 498 次，GUARD 完赛 497 次。">GUARD gained the most under horizontal pushes of 1.0 m/s. Completions rose from 129 to 177 in 555 trials. Across all 2,220 trials with pushes, Baseline finished 1,185 and GUARD finished 1,256. Without pushes, they finished 498 and 497 of 555 trials, respectively.</span></p>
+      <div class="study-nav" role="tablist" aria-label="Experiment" data-label="实验">
+        <button id="tab-benchmark" role="tab" aria-controls="benchmark" aria-selected="true"><span data-zh="主评测">Benchmark</span></button>
+        <button id="tab-ablations" role="tab" aria-controls="ablations" aria-selected="false" tabindex="-1"><span data-zh="消融实验">Ablations</span></button>
+        <button id="tab-branches" role="tab" aria-controls="branches" aria-selected="false" tabindex="-1"><span data-zh="首次报警分支">First alert</span></button>
+      </div>
     </div>
+    <div id="benchmark" role="tabpanel" aria-labelledby="tab-benchmark" tabindex="0">
+    <p class="study-lead"><span data-zh="在 1.0 m/s 的水平推扰下，GUARD 的提升最大。555 组试验中，Baseline 完赛 129 次，GUARD 完赛 177 次。无推扰时，两者分别完成 498 和 497 次。">The largest gain came from horizontal pushes of 1.0 m/s. Baseline finished 129 of 555 runs and GUARD finished 177. Without pushes, they finished 498 and 497 runs, respectively.</span></p>
     <div class="chart-title">
       <h3><span data-zh="路线完赛情况">Course completion</span></h3>
       <div class="chart-options">
@@ -138,6 +148,67 @@
         <p><span data-zh="完赛要求越过全部障碍，且终点处的骨盆高度与身体姿态达到参考标准。我们以整条路线为单位重复抽样 5,000 次，以保留同一路线下不同条件与种子的关联，得到各项差值的 95% 置信区间。页面上方的短片来自单独的演示，统计使用全部测试路线。">A finish requires every crossing, plus a final pelvis height and body orientation within the reference tolerances. We resampled whole routes 5,000 times for each 95% interval, keeping all conditions and seeds together. The gallery uses separate demonstration runs. The results include all test routes.</span></p>
       </div>
     </details>
+    </div>
+    <div id="ablations" role="tabpanel" aria-labelledby="tab-ablations" tabindex="0" hidden>
+      <p class="study-lead"><span data-zh="学习的 J 能更准确地预测机器人对动作的短时响应。在 2,220 组新的受扰整程试验中，GUARD 比固定 J₀ 多完赛 24 次，比去掉首步修正多完赛 16 次。">Learning J improved short-term predictions. In 2,220 new trials with pushes, GUARD finished 24 more runs than the policy with fixed J₀ and 16 more than the policy without the first correction.</span></p>
+      <div class="study-split">
+        <div>
+          <h3><span data-zh="短时预测有多准？">How well does J predict motion?</span></h3>
+          <p><span data-zh="对相同推扰施加一对相反的动作偏置，再看哪种偏置让机器人更接近无推轨迹。2,220 个短窗口中，2,216 个通过了分支配对检查。">We tried opposite action offsets under the same push. Each model picked the offset it expected to bring G1 closer to the clean motion. Of 2,220 short windows, 2,216 passed the alignment checks.</span></p>
+          <p><span data-zh="学习 J 的方向判断准确率为 66.74%，固定 J₀ 为 62.82%。实际执行两种模型各自求出的首步偏置后，学习 J 的平均偏差均方低 0.85%，95% 区间为 [−0.04%, 1.51%]。">The learned model picked the better direction 66.74% of the time, compared with 62.82% for fixed J₀. When each model chose its own first correction, the learned model reduced mean squared deviation by 0.85% (95% CI −0.04% to 1.51%).</span></p>
+        </div>
+        <figure class="effect-figure">
+          <figcaption><span data-zh="相对固定 J₀ 的预测误差降幅">Reduction in prediction error vs. fixed J₀</span></figcaption>
+          <div class="effects" id="model-effect"></div>
+          <p class="note"><span data-zh="在施加偏置后的三个时刻测量响应预测的均方误差。横线为按路线重采样 5,000 次得到的 95% 置信区间。">We measured mean squared response error at three times after the offset. Lines show 95% intervals from 5,000 resamples of whole routes.</span></p>
+        </figure>
+      </div>
+      <div class="chart-title">
+        <h3><span data-zh="整程消融">Full-route ablations</span></h3>
+        <div class="chart-options">
+          <div class="toggle" role="group" aria-label="Comparison" data-label="消融对照">
+            <button data-ablated="fixed" aria-pressed="true"><span data-zh="固定 J₀">Fixed J₀</span></button>
+            <button data-ablated="omit" aria-pressed="false"><span data-zh="去首步">No first correction</span></button>
+          </div>
+          <div class="toggle" role="group" aria-label="Ablation values" data-label="消融结果显示方式">
+            <button data-amount="percent" aria-pressed="true"><span data-zh="比率">Rate</span></button>
+            <button data-amount="count" aria-pressed="false"><span data-zh="完赛数">Finishes</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="experiment-table" id="ablation-table" aria-live="polite"></div>
+      <p class="note" id="ablation-help"></p>
+      <p class="small-copy"><span data-zh="整程消融沿用相同的 185 条路线，换用三组新的扰动和相机噪声种子。测试包括 2,220 组受扰和 555 组无推试验，分别与本组内的 GUARD 配对。">This study used the same 185 routes with three new seeds for pushes and camera noise. We ran 2,220 trials with pushes and 555 without. Each comparison uses GUARD from this new set of trials.</span></p>
+      <p class="small-copy"><span data-zh="在 64 条复杂连续路线的 768 组受扰试验中，GUARD 完赛 300 次，固定 J₀ 完赛 273 次，去首步组也有 297 次。整程完赛率的两项总体差异区间都跨零。">In 768 trials with pushes on 64 hard sequences, GUARD finished 300 runs, fixed J₀ finished 273 and the controller without the first correction finished 297. Across all trials with pushes, both confidence intervals for the change in completion include zero.</span></p>
+    </div>
+    <div id="branches" role="tabpanel" aria-labelledby="tab-branches" tabindex="0" hidden>
+      <p class="study-lead"><span data-zh="在出现报警的 739 组受扰试验中，GUARD 首次恢复的动作修正量比固定等权混合（各占 50%）低 19.63%。两次残差 PPO 都能完成的 352 组试验中，两种恢复策略分别损失 34 次和 30 次完赛。">Across 739 trials with pushes and an alert, GUARD used 19.63% less corrective action during the first response than a fixed 50/50 mix. Residual PPO finished 352 trials twice. GUARD lost 34 of those trials and the equal mix lost 30.</span></p>
+      <div class="study-split">
+        <div>
+          <h3><span data-zh="从同一时刻分支">Starting from the same state</span></h3>
+          <p><span data-zh="每条路线在五种条件下各跑一次。740 组受扰试验中有 739 组报警，185 组无推试验中有 74 组报警。我们在首次报警时同步机器人状态、观测和控制器记忆，分别运行残差 PPO、GUARD 和固定等权等分支。">We ran each route once in five conditions. The detector fired in 739 of 740 trials with pushes and 74 of 185 clean trials. At the first alert we matched G1’s state, observations and controller memory across branches.</span></p>
+          <p><span data-zh="对照组把两类修正的初始权重都设为 0.5，沿用相同的渐退规则。首次恢复最多持续 1.4 秒。随后各分支均执行残差 PPO，推扰计划保持一致。">GUARD adjusted both weights. The comparison started both at 0.5 and used the same fade-out. After at most 1.4 seconds, all branches followed residual PPO with identical pushes.</span></p>
+        </div>
+        <figure class="effect-figure">
+          <figcaption><span data-zh="相对固定等权的动作修正量降幅">Reduction in corrective action vs. equal mix</span></figcaption>
+          <div class="effects" id="mix-effect"></div>
+          <p class="note"><span data-zh="逐帧计算各分支相对自身 PPO 动作的差值，取二范数并对首次恢复时间积分。横线为 95% 置信区间。">We integrated the size of each branch’s action change from its own PPO command over the first response. Lines show 95% confidence intervals.</span></p>
+        </figure>
+      </div>
+      <div class="chart-title">
+        <h3><span data-zh="哪些试验因干预而改变？">Which outcomes changed?</span></h3>
+        <div class="chart-options">
+          <div class="toggle" role="group" aria-label="Endpoint" data-label="统计终点">
+            <button data-endpoint="course" aria-pressed="true"><span data-zh="整程">Full route</span></button>
+            <button data-endpoint="next" aria-pressed="false"><span data-zh="下一障碍">Next obstacle</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="experiment-table" id="branch-table" aria-live="polite"></div>
+      <p class="note" id="branch-help"></p>
+      <p class="small-copy"><span data-zh="我们把两次 PPO 都成功、换策略后失败的情况记为损害。两次 PPO 都失败、换策略后成功则记为挽回。两次 PPO 结果不同的试验仍计入总成功率和其他指标，仅在计算损害率与挽回率时排除。">We counted a loss when both PPO runs succeeded and the new branch failed. A rescue means both PPO runs failed and the new branch succeeded. Trials where the PPO runs disagreed still count toward overall success and other measures. We exclude them from the loss and rescue rates.</span></p>
+      <p class="small-copy"><span data-zh="在报警后仍有 0.64 秒记录的 736 组试验中，GUARD 与无推参考的平均平面距离为 30.52 厘米。固定等权为 29.10 厘米，继续使用 PPO 为 34.45 厘米。GUARD 减少了修正量，但损害率没有明显下降。">We measured G1’s distance from the clean path 0.64 seconds after the alert in 736 trials. It averaged 30.52 cm with GUARD, 29.10 cm with the equal mix and 34.45 cm with PPO. Smaller corrections did not clearly reduce losses.</span></p>
+    </div>
   </section>
 </main>
 <footer><div class="wrap"><a class="wordmark" href="#top"><img src="assets/mark.svg" alt="" width="40" height="30">GUARD</a><a href="#top"><span data-zh="返回顶部">Back to top</span><svg aria-hidden="true" viewBox="0 0 24 24" class="i up"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div></footer>

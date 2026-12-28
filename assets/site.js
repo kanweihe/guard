@@ -317,8 +317,8 @@ function drawResults() {
   }).join('');
   chart.innerHTML='<table aria-label="'+t('Paired course completion','配对试验完赛结果')+'"><thead><tr>'+titles.map((title,i)=>'<th scope="col"'+(i===4?' class="plothead" aria-hidden="true"':'')+'>'+title+'</th>').join('')+'</tr></thead><tbody>'+table+'</tbody></table>';
   const caption=byTask?t(
-    'The 2,220 trials with pushes include 996 single obstacles, 456 basic sequences and 768 hard sequences. ',
-    '2,220 次受扰试验中，单项障碍有 996 次，基础组合 456 次，困难组合 768 次。'):t(
+    'Of 2,220 trials with pushes, 996 used single obstacles, 456 used basic sequences and 768 used hard sequences. ',
+    '2,220 次受扰试验中，单项障碍有 996 次，基础组合 456 次，复杂连续路线 768 次。'):t(
     'Each condition includes 555 trials. The four conditions with pushes total 2,220 trials. ',
     '每种条件各 555 次试验，四种受扰条件共 2,220 次。');
   $('#chart-caption').textContent=caption+t(
@@ -353,15 +353,105 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape' && $('nav').classLis
 const originalTitle=document.title;
 function translate(){
   document.documentElement.lang=t('en','zh-CN');
-  document.title=t(originalTitle,'GUARD：视觉人形跑酷中的选择性抗推恢复');
+  document.title=t(originalTitle,'GUARD：基于视觉的人形机器人跑酷抗扰恢复');
   $$('[data-zh]').forEach(el=>{if(!el.dataset.en)el.dataset.en=el.textContent;el.textContent=t(el.dataset.en,el.dataset.zh);});
   $$('[data-label]').forEach(el=>{if(!el.dataset.original)el.dataset.original=el.getAttribute('aria-label');el.setAttribute('aria-label',t(el.dataset.original,el.dataset.label));});
   setPress('[data-lang]','lang',language);
-  feature();drawGallery();drawResults();drawStability();
+  feature();drawGallery();drawResults();drawStability();displayStudies();
 }
 $$('[data-lang]').forEach(btn=>btn.onclick=()=>{
   language=btn.dataset.lang;
   try { localStorage.setItem(langKey,language); } catch {}
   translate();
 });
+
+// The benchmark, ablations and first-alert runs use different paired trials.
+let ablated='fixed',amount='percent',endpoint='course';
+const fmtCI = ([lo,hi])=>'['+sign(lo)+', '+sign(hi)+']';
+function effects(id,data,scale){
+  const rows=data.map((d,i)=>{
+    const [lo,hi]=d.ci;
+    const position=v=>100*v/scale+'%';
+    const s='--right:'+position(d.pct)+';--lo:'+position(lo)+';--width:'+position(hi-lo);
+    return '<div class="effect-row" style="'+s+'"><span>'+t(...d.label)+'</span><div class="effect-line" aria-hidden="true"><i></i></div>'+
+      '<div class="effect-value">'+d.pct.toFixed(2)+'% <span>['+lo.toFixed(2)+', '+hi.toFixed(2)+']</span></div></div>';
+  });
+  $(id).innerHTML=rows.join('')+'<div class="effect-axis" aria-hidden="true"><span>0</span><span>'+scale/2+'%</span><span>'+scale+'%</span></div>';
+}
+function tableStudy(which,rows,other,label,asCounts,axis,highlight){
+  const header=[label,other,'GUARD',t('Δ (pp)','Δ (百分点)'),t('95% CI (pp)','95% 置信区间')];
+  const cells=rows.map((r,i)=>{
+    const x=100*(r.guard-r.other)/r.n;
+    const [lo,hi]=r.interval;
+    const value=n=>asCounts?count(n):(100*n/r.n).toFixed(2)+'%';
+    const text=n=>value(n)+(which==='branch'?'<small>'+count(n)+' / '+count(r.n)+'</small>':'');
+    const s='--l:'+50*(lo/axis+1)+'%;--w:'+50*(hi-lo)/axis+'%;--mid:'+50*(x/axis+1)+'%';
+    return '<tr'+(highlight===i?' class="important"':'')+'><th scope="row">'+t(...r.label)+(which==='ablation'?'<small>n = '+count(r.n)+'</small>':'')+'</th><td>'+text(r.other)+'</td><td>'+text(r.guard)+'</td><td>'+sign(x)+'</td>'+
+      '<td class="ci-chart" aria-hidden="true"><div class="ci-line" style="'+s+'"></div></td>'+
+      '<td class="limits"><span>95% CI　</span>'+fmtCI(r.interval)+'</td></tr>';
+  }).join('');
+  header.splice(4,0,'<div class="ci-axis"><span>−'+axis+'</span><span>0</span><span>+'+axis+'</span></div>');
+  $('#'+which+'-table').innerHTML='<table aria-label="'+label+'"><thead><tr>'+header.map((v,i)=>'<th'+(i===4?' class="ci-chart" aria-hidden="true"':' scope="col"')+'>'+v+'</th>').join('')+'</tr></thead><tbody>'+cells+'</tbody></table>';
+}
+function displayAblations(){
+  const fixed=ablated==='fixed';
+  tableStudy('ablation',studyChecks.benchmark[ablated],fixed?t('Fixed J₀','固定 J₀'):t('No first offset','去首步'),t('Trials','试验'),amount==='count',8,3);
+  $('#ablation-help').textContent=(fixed?t('Fixed J₀ replaces the learned response with its constant matrix. Both models use the same drift estimate. ','固定 J₀ 组只保留响应矩阵的常量部分。两组共用同一偏移估计。'):t('We removed the initial action offset and kept the ongoing feedback. ','去首步组取消首步动作偏置，保留后续反馈。'))+t(
+    'Δ is GUARD minus this comparison in percentage points. Weak and strong pushes use scales 0.5 and 1.0. The last three rows group trials with pushes by route type.',
+    'Δ 是 GUARD 减去对照组的完赛率差，单位为百分点。弱推为 0.5 档，强推为 1.0 档。末三行按路线类别汇总受扰试验。');
+  setPress('[data-ablated]','ablated',ablated);
+  setPress('[data-amount]','amount',amount);
+}
+function displayBranches(){
+  tableStudy('branch',studyChecks.alert[endpoint],t('Equal mix','固定等权'),t('Outcome','结局'),false,12,2);
+  $('#branch-help').textContent=(endpoint==='course'?t('The two PPO runs disagreed in 63 of the 739 trials with a push and an alert. ','739 组受扰报警中有 63 组 PPO 复跑结果不同。'):t('We could score the next outstanding obstacle in 710 trials. The two PPO runs disagreed in 35. ','710 组可以判定最近尚未通过的障碍，35 组 PPO 复跑结果不同。'))+t(
+    'Δ is GUARD minus the equal mix in percentage points. A lower loss rate and a higher rescue rate are better.',
+    'Δ 是 GUARD 减去等权混合的差值，单位为百分点。损害率越低越好，挽回率越高越好。');
+  setPress('[data-endpoint]','endpoint',endpoint);
+}
+function displayStudies(){
+  effects('#model-effect',studyChecks.model,16);
+  effects('#mix-effect',studyChecks.mix,50);
+  displayAblations();displayBranches();
+}
+for(const [key,fn] of Object.entries({ablated:v=>{ablated=v;displayAblations()},amount:v=>{amount=v;displayAblations()},endpoint:v=>{endpoint=v;displayBranches()}})){
+  $$('[data-'+key+']').forEach(b=>b.onclick=()=>fn(b.dataset[key]));
+}
+const tabs=$$('.study-nav [role="tab"]');
+function selectStudy(id){
+  tabs.forEach(tab=>{
+    const active=tab.getAttribute('aria-controls')===id;
+    tab.setAttribute('aria-selected',String(active));
+    tab.tabIndex=active?0:-1;
+    $('#'+tab.getAttribute('aria-controls')).hidden=!active;
+  });
+}
+function goStudy(id,scroll){
+  selectStudy(id);
+  if(location.hash!=='#'+id){
+    try { history.replaceState(null,'','#'+id); } catch {}
+  }
+  if(scroll)$('#results').scrollIntoView({block:'start'});
+}
+tabs.forEach((tab,i)=>{
+  tab.onclick=()=>goStudy(tab.getAttribute('aria-controls'),false);
+  tab.onkeydown=ev=>{
+    const j={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:tabs.length-1}[ev.key];
+    if(j===undefined)return;
+    ev.preventDefault();
+    const target=tabs[(j+tabs.length)%tabs.length];
+    target.click();target.focus({preventScroll:true});
+  };
+});
+$$('.study-link').forEach(a=>a.onclick=ev=>{
+  if(ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;
+  ev.preventDefault();goStudy(a.hash.slice(1),true);$('#tab-'+a.hash.slice(1)).focus({preventScroll:true});
+});
+function selectedHash(){
+  const id=location.hash.slice(1);
+  if(tabs.some(el=>el.getAttribute('aria-controls')===id))goStudy(id,true);
+  if(id==='results')selectStudy('benchmark');
+}
+window.addEventListener('hashchange',selectedHash);
 translate();
+selectedHash();
